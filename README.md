@@ -1,178 +1,137 @@
-# NexStore API
+NexStore API
 
-Backend API for NexStore, a Warehouse Management System built with Django REST Framework.
+This repository contains the Django REST Framework backend for NexStore. It handles authentication, warehouse operations, pallet management, shuttle information, and dashboard data.
 
-## Technology Stack
+Technology Stack
 
 - Python 3.12.5
 - Django 6.1.3
 - Django REST Framework
-- SQLite for local development and evaluation
-- PostgreSQL for hosted deployment
+- SQLite (local development and evaluation)
+- PostgreSQL (hosted deployment)
 - JWT authentication
 
-## Local Setup
+Local Setup
 
-### 1. Clone the repository
+1. Clone the repository
 
-```bash
 git clone YOUR_BACKEND_REPOSITORY_URL
 cd nexstore-api
-```
 
-### 2. Create and activate a virtual environment
+2. Create a virtual environment
 
-Windows PowerShell:
+For Windows PowerShell:
 
-```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
 
-### 3. Install dependencies
+3. Install dependencies
 
-```bash
 pip install -r requirements.txt
-```
 
-### 4. Configure environment variables
+4. Set environment variables
 
-The application uses SQLite by default.
+SQLite is used by default. For local development, configure:
 
-To specify a custom SQLite database location in PowerShell:
-
-```powershell
-$env:SQLITE_PATH = "C:\path\to\nexstore.sqlite3"
-```
-
-Set a Django secret key and enable local development settings:
-
-```powershell
 $env:SECRET_KEY = "your-local-secret-key"
 $env:DEBUG = "True"
-```
 
-For hosted environments, use a secure secret key and set `DEBUG=False`.
+To use a custom SQLite database file:
 
-Do not commit real secrets, database credentials, or passwords.
+$env:SQLITE_PATH = "C:\path\to\nexstore.sqlite3"
 
-### 5. Apply database migrations
+For hosted deployment, set a secure "SECRET_KEY", keep "DEBUG=False", and configure "DATABASE_URL" for PostgreSQL. "DEBUG" defaults to "False".
 
-```bash
+Do not commit actual passwords, secret keys, or database credentials.
+
+5. Set up the database
+
+Run migrations:
+
 python manage.py migrate --noinput
-```
 
-### 6. Initialize warehouse and shuttle data
+Initialize warehouse and shuttle data:
 
-```bash
 python manage.py seed_warehouse
 python manage.py seed_shuttle
-```
 
-These commands initialize the warehouse locations and shuttle record.
+Create sample occupancy history:
 
-### 7. Initialize occupancy history
-
-```bash
 python manage.py seed_occupancy_history
-```
 
-This command creates reproducible sample historical occupancy records for dashboard visualization. Today's snapshot is calculated from the current stored pallets.
+This creates sample records for the previous six days. Today's occupancy is calculated from the actual stored pallets.
 
-### 8. Configure demo accounts
+6. Create demo users
 
-Set all six environment variables before running the demo-user command:
+Set the following environment variables:
 
-- `EVAL_ADMIN_USERNAME`
-- `EVAL_ADMIN_PASSWORD`
-- `EVAL_AUDITOR_USERNAME`
-- `EVAL_AUDITOR_PASSWORD`
-- `EVAL_TECHNICIAN_USERNAME`
-- `EVAL_TECHNICIAN_PASSWORD`
+- "EVAL_ADMIN_USERNAME"
+- "EVAL_ADMIN_PASSWORD"
+- "EVAL_AUDITOR_USERNAME"
+- "EVAL_AUDITOR_PASSWORD"
+- "EVAL_TECHNICIAN_USERNAME"
+- "EVAL_TECHNICIAN_PASSWORD"
 
-Windows PowerShell example:
+Example for PowerShell:
 
-```powershell
 $env:EVAL_ADMIN_USERNAME = "demo_admin"
 $env:EVAL_ADMIN_PASSWORD = "your-admin-password"
-
 $env:EVAL_AUDITOR_USERNAME = "demo_auditor"
 $env:EVAL_AUDITOR_PASSWORD = "your-auditor-password"
-
 $env:EVAL_TECHNICIAN_USERNAME = "demo_technician"
 $env:EVAL_TECHNICIAN_PASSWORD = "your-technician-password"
-```
 
-Run:
+Then run:
 
-```bash
 python manage.py seed_demo_users
-```
 
-This command creates or updates the three demo accounts and assigns their respective roles. Running it again updates their passwords to the configured values.
+This creates or updates the three demo accounts with their assigned roles. All six environment variables are required, and usernames and passwords must be different.
 
-Use secure, unique passwords. Never commit passwords to the repository.
+7. Start the backend
 
-### 9. Start the development server
-
-```bash
 python manage.py runserver 127.0.0.1:8000 --noreload
-```
 
-Health check:
+- Health check: "http://127.0.0.1:8000/health/"
+- API base URL: "http://127.0.0.1:8000/api/"
 
-`http://127.0.0.1:8000/health/`
+Main API Endpoints
 
-API base URL:
+Endpoint| Method| Purpose
+"/api/auth/token/"| POST| User login
+"/api/auth/token/refresh/"| POST| Refresh access token
+"/api/accounts/users/"| GET, POST| List and create users
+"/api/accounts/users/{id}/"| DELETE| Deactivate a user
+"/api/accounts/users/{id}/reset-password/"| POST| Reset password
+"/api/warehouse/locations/"| GET| Get warehouse locations
+"/api/warehouse/pallets/"| GET| Get stored pallets
+"/api/warehouse/pallets/load/"| POST| Load a pallet
+"/api/warehouse/pallets/{id}/unload/"| POST| Unload a pallet
+"/api/shuttle/shuttles/"| GET| Get shuttle information
+"/api/dashboard/summary/"| GET| Get occupancy summary
+"/api/dashboard/history/"| GET| Get occupancy history
 
-`http://127.0.0.1:8000/api/`
+Authentication
 
-## Main API Endpoints
+Protected API requests require a JWT access token:
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/auth/token/` | POST | Obtain JWT tokens |
-| `/auth/token/refresh/` | POST | Refresh access token |
-| `/accounts/users/` | GET, POST | List and create users |
-| `/accounts/users/{id}/` | DELETE | Deactivate a user |
-| `/accounts/users/{id}/reset-password/` | POST | Reset a user's password |
-| `/warehouse/locations/` | GET | Retrieve warehouse locations |
-| `/warehouse/pallets/` | GET | Retrieve stored pallets |
-| `/warehouse/pallets/load/` | POST | Load a pallet |
-| `/warehouse/pallets/{id}/unload/` | POST | Unload a pallet |
-| `/shuttle/shuttles/` | GET | Retrieve shuttle information |
-| `/dashboard/summary/` | GET | Retrieve occupancy summary |
-| `/dashboard/history/` | GET | Retrieve seven-day occupancy history |
-
-## Authentication
-
-Protected endpoints require a valid JWT access token in the Authorization header:
-
-```http
 Authorization: Bearer <access_token>
-```
 
-## Role-Based Access
+User Roles
 
-- **Admin:** User management and all warehouse operations.
-- **Auditor:** Read-only access to warehouse information and dashboard.
-- **Technician:** Load and unload pallets and view warehouse information.
+- Admin: Manages users and performs warehouse operations.
+- Auditor: Views warehouse information and dashboard data.
+- Technician: Loads and unloads pallets and views warehouse information.
 
-Role restrictions are enforced by backend permissions.
+The backend checks user permissions before allowing restricted operations.
 
-## Database Configuration
+Database
 
-- SQLite is used by default for local development and evaluation.
-- `SQLITE_PATH` can specify a custom SQLite database file.
-- PostgreSQL is supported for hosted deployment through `DATABASE_URL`.
-- Django migrations manage database schema changes.
+The project uses SQLite by default for local development and evaluation. PostgreSQL is supported for hosted deployment through "DATABASE_URL".
 
-The local evaluation environment uses SQLite, while hosted deployment can use PostgreSQL. Database credentials must be provided through environment variables and must not be committed.
+Django migrations manage database changes. The warehouse seed command creates 25 locations in a 5 × 5 grid, with A1 reserved as a transfer point and the remaining 24 locations available for storage.
 
-## Notes
+Additional Notes
 
-- Warehouse locations are initialized using the seed command.
-- The warehouse contains 25 locations, with A1 reserved as the transfer point and 24 storage locations.
-- Occupancy history includes sample historical data for dashboard visualization.
-- Shuttle information is stored in the database; no physical shuttle integration is required.
-- Demo-user seeding requires all six `EVAL_*` environment variables.
+- Occupancy history includes sample records for demonstration, while today's occupancy is based on stored pallets.
+- Shuttle information is stored in the database; physical shuttle integration is not included.
+- Demo-user creation requires all six "EVAL_*" environment variables.s
